@@ -26,20 +26,20 @@ for prof in [1, 2, 4, 6, 10, None]:
     albero.fit(X_train, y_train)
     mae_train = mean_absolute_error(y_train, albero.predict(X_train))
     mae_test = mean_absolute_error(y_test, albero.predict(X_test))
-    print(prof, albero.get_n_leaves(), round(mae_train, 1), round(mae_test, 1))
+    print(prof, albero.get_n_leaves(), round(mae_train, 1), round(mae_test, 1)) #get_n_leaves returna il numero di foglie di un albero
 
 # 5)Leggo un albero piccolo
 piccolo = DecisionTreeRegressor(max_depth=2).fit(X_train, y_train)
-print(export_text(piccolo, feature_names=colonne))
+print(export_text(piccolo, feature_names=colonne)) # export_text stampa una rappresentazione grafica dei nodi intermedi con le loro soglie, e nodi foglia con valore medio della loro scatola
 
 # 6)Cost-complexity pruning: scelgo alpha con la cross-validation
-grande = DecisionTreeRegressor(min_samples_leaf=5, random_state=0)
-percorso = grande.cost_complexity_pruning_path(X_train, y_train)  # calcola tutti gli alphas utilizzabili per potare questo albero
-alfa_candidati = np.quantile(percorso.ccp_alphas, [0.5, 0.9, 0.99, 0.999])   # prendo questi valori perchè quasi tutti gli a sono piccolissimi, scikit però divide la RSS su ogni riga (non su foglia)
+grande = DecisionTreeRegressor(min_samples_leaf=5, random_state=0) # min_samples_leaf dice che ogni nodo foglia deve avere al minimo 5 righe di training
+percorso = grande.cost_complexity_pruning_path(X_train, y_train)  # calcola tutti gli alphas utilizzabili per potare questo albero, returna un oggetto di tipo Bunch che è praticamente un dizionario
+alfa_candidati = np.quantile(percorso.ccp_alphas, [0.5, 0.9, 0.99, 0.999])  # prendo questi 4 valori perchè quasi tutti gli a sono piccolissimi, scikit però divide la RSS su ogni riga (non su foglia)
 cv = KFold(n_splits=5) # prepara la ricetta della cross-validation a 5 fold
 for a in alfa_candidati:
     potato = DecisionTreeRegressor(min_samples_leaf=5, ccp_alpha=a, random_state=0)
-    mse_cv = -cross_val_score(potato, X_train, y_train, cv=cv, scoring="neg_mean_squared_error").mean() # cross_val_score ripete 5 volte la k-fold quindi restituisce 5 valori, con mean() facciamo la media di questi 5 valori
+    mse_cv = -cross_val_score(potato, X_train, y_train, cv=cv, scoring="neg_mean_squared_error").mean() # cross_val_score prende albero non allenato e tramite cv ricava lo scoring, in questo caso per ognuna delle 5 fold diverse calcoliamo MSE. cross_val_score returna un array con 5 valori negativi che invertiamo con il meno all'inizio e poi facciamo media di questi valori
     potato.fit(X_train, y_train)
     mae_test = mean_absolute_error(y_test, potato.predict(X_test))
     print(round(a, 1), potato.get_n_leaves(), round(mse_cv), round(mae_test, 1))
