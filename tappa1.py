@@ -8,7 +8,7 @@ from sklearn.metrics import mean_absolute_error
 df = pd.read_csv("dataset/energydata_complete.csv")
 df["date"] = pd.to_datetime(df["date"])
 df["ora"] = df["date"].dt.hour
-df["giorno_sett"] = df["date"].dt.weekday
+df["giorno_sett"] = df["date"].dt.day_of_week # .dt.weekday sarà deprecato
 
 # 2) Scelgo predittori (X) e risposta (y)
 colonne = ["ora", "giorno_sett", "T_out", "RH_out"]
