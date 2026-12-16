@@ -46,3 +46,8 @@ for b in range(B):
     campione = np.concatenate([giorni[j] for j in scelti]) # [giorni[j] for j in scelti] crea una lista (python base) di array numpy. gli array sono stati pescati da giorni a caso secondo il random di scelti, poi con np.concatenate unisco tutti gli array in uno unico 
     medie_blocchi[b] = campione.mean() 
 print("SE bootstrap a blocchi (giorni):", round(medie_blocchi.std(ddof=1), 3))
+
+# Nel 3c creiamo 1.000 dataset finti pescando con reinserimento 137 giorni interi, ognuno con tutte le sue righe. 
+# Su ogni dataset calcoliamo la media di Appliances e poi la deviazione standard delle 1.000 medie. 
+# Questo SE (2,57 Wh) è circa 3,4 volte quello che si ottiene pescando righe singole (0,75 Wh), perché i giorni interi 
+# conservano il legame tra righe vicine nel tempo.
