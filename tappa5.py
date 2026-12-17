@@ -43,34 +43,32 @@ cv = TimeSeriesSplit(n_splits=4)        # 4 giri: alleno sul passato, misuro sul
 
 # la persistenza misurata sugli stessi 4 pezzi di validazione, per avere un confronto
 errori_pers = []
-for idx_tr, idx_va in cv.split(train):
-    errori_pers.append(mean_absolute_error(y_train[idx_va], train["prec_10min"].values[idx_va]))
+for idx_tr, idx_va in cv.split(train):  # cv.split(train) fa n_splits cicli, in ogni ciclo returna un array di indici di train usato per allenare e un altro array di indici usati per validare il modello
+    errori_pers.append(mean_absolute_error(y_train[idx_va], train["prec_10min"].values[idx_va])) # calcolo MAE di ogni blocco validatore temporale della TimeSeriesSplit con la previsione dei precedenti 10 minuti delle stesse righe
 print("persistenza, MAE validazione", round(np.mean(errori_pers), 1))
 
-migliori = {}                           # qui salvo, per ogni gruppo di colonne, la coppia (m, foglia) migliore
+# facciamo manualmente quello che GridSearchCV farebbe in modo automatico e semplice
+migliori = {}                 # qui salvo, per ogni coppia chiave-valore dentro gruppi, la coppia (m, foglia) migliore
 for nome in gruppi:
     colonne = gruppi[nome]
     X = train[colonne].values
     miglior_errore = None               # ancora nessun errore misurato
-    for m in valori_m:
-        for foglia in valori_foglia:
+    for m in valori_m:                  # per ogni valore m possibile
+        for foglia in valori_foglia:    # e per ogni valore min_samples_leaf possibile
             # provo questa coppia (m, foglia) sui 4 giri della validazione
             errori = []
             for idx_tr, idx_va in cv.split(X):
-                rf = RandomForestRegressor(n_estimators=100, max_features=m, min_samples_leaf=foglia,
-                                           random_state=0, n_jobs=-1)
+                rf = RandomForestRegressor(n_estimators=100, max_features=m, min_samples_leaf=foglia, random_state=0, n_jobs=-1)
                 rf.fit(X[idx_tr], y_train[idx_tr])
                 errori.append(mean_absolute_error(y_train[idx_va], rf.predict(X[idx_va])))
-            errore_medio = np.mean(errori)
+            errore_medio = np.mean(errori)      # usiamo la media dei n_splits MAE calcolati per valutare quale combinazione di iperparametri è il migliore
             print("  ", nome, "| m =", m, "| foglia =", foglia, "| MAE validazione", round(errore_medio, 1))
-            # se è il migliore visto finora, me lo segno
-            if miglior_errore is None or errore_medio < miglior_errore:
+            if miglior_errore is None or errore_medio < miglior_errore:     # miglior_errore contiene 
                 miglior_errore = errore_medio
-                miglior_m = m
+                miglior_m = m       # in python for/if/while non creano un nuovo scope, quindi queste variabili non muoiono dopo la fine dell'if
                 miglior_foglia = foglia
     migliori[nome] = (miglior_m, miglior_foglia)
-    print("  -> migliore per", nome, "| m =", miglior_m, "| foglia =", miglior_foglia,
-          "| MAE validazione", round(miglior_errore, 1))
+    print("  -> migliore per", nome, "| m =", miglior_m, "| foglia =", miglior_foglia, "| MAE validazione", round(miglior_errore, 1))
 
 # 5) Modello finale per ogni gruppo: riallenato su tutto il training con la coppia migliore, valutato sul test
 for nome in gruppi:
@@ -88,10 +86,9 @@ m, foglia = migliori["tutte le misure + passato"]
 rf = RandomForestRegressor(n_estimators=500, max_features=m, min_samples_leaf=foglia,
                            random_state=0, n_jobs=-1)
 rf.fit(train[colonne].values, y_train)
-perm = permutation_importance(rf, test[colonne].values, y_test, n_repeats=5, random_state=0,
-                              scoring="neg_mean_absolute_error", n_jobs=-1)
+perm = permutation_importance(rf, test[colonne].values, y_test, n_repeats=5, random_state=0, scoring="neg_mean_absolute_error", n_jobs=-1) # misura quanto il modello dipende da ciascuna colonna.
 tabella = pd.DataFrame({"colonna": colonne,
                         "permutazione_Wh": perm.importances_mean,
                         "diminuzione_RSS": rf.feature_importances_})
-tabella = tabella.sort_values("permutazione_Wh", ascending=False)   # dalla più importante alla meno importante
+tabella = tabella.sort_values("permutazione_Wh", ascending=False)   # sorto dalla più importante alla meno importante
 print(tabella.head(8).round(2))
