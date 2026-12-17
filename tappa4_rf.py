@@ -18,8 +18,7 @@ y_train, y_test = y[:taglio], y[taglio:]
 
 # 2. Effetto di m (max_features) su errore test e OOB
 for m in [4, 3, 2, 1]:                       # p = 4, e quando m = 4 diventa m=p cioè bagging
-    rf = RandomForestRegressor(n_estimators=300, max_features=m,
-                               oob_score=True, random_state=0, n_jobs=-1)
+    rf = RandomForestRegressor(n_estimators=300, max_features=m, oob_score=True, random_state=0, n_jobs=-1) # qua oob_score abilita il calcolo del oob nel fit sotto, quindi è nel fit che calcoliamo oob. tramite fit salviamo in rf un array dove in ordine, ogni posizione i c'è la previsione media della i-esima riga del training
     rf.fit(X_train, y_train)
     mae_test = mean_absolute_error(y_test, rf.predict(X_test))
     mae_oob = mean_absolute_error(y_train, rf.oob_prediction_) # rf.oob_prediction_ returna nu arrau numpy con una previsione numerica per ogni riga di X_train, siccome ogni riga non è presente in tot alberi dei 300
