@@ -27,7 +27,7 @@ taglio = int(len(df) * 0.8)
 train, test = df.iloc[:taglio], df.iloc[taglio:]
 y_train, y_test = train["Appliances"].values, test["Appliances"].values
 
-def riassunto(nome, prev):
+def riassunto(nome, prev): # funzione che chiameremo per valutare le performance di un modello
     mae = mean_absolute_error(y_test, prev)
     rmse = mean_squared_error(y_test, prev) ** 0.5
     print(f"{nome:40s} MAE {mae:5.1f}  RMSE {rmse:5.1f}  R2 {r2_score(y_test, prev):5.2f}")
@@ -92,3 +92,18 @@ tabella = pd.DataFrame({"colonna": colonne,
                         "diminuzione_RSS": rf.feature_importances_})
 tabella = tabella.sort_values("permutazione_Wh", ascending=False)   # sorto dalla più importante alla meno importante
 print(tabella.head(8).round(2))
+
+
+# 7) Esperimento: tutte le misure con i valori di default di scikit-learn
+#    (max_features=1.0 cioè bagging puro, min_samples_leaf=1 cioè foglie da una riga)
+colonne = gruppi["tutte le misure"]
+rf_default = RandomForestRegressor(n_estimators=300, random_state=0, n_jobs=-1)
+rf_default.fit(train[colonne].values, y_train)
+prev_default = rf_default.predict(test[colonne].values)
+riassunto("RF tutte le misure, default", prev_default)
+print("     media vera del test", round(y_test.mean(), 1), "| media delle previsioni", round(prev_default.mean(), 1))
+
+# stesso modello cambiando solo due iperparametri
+rf_regolato = RandomForestRegressor(n_estimators=300, max_features=1/3, min_samples_leaf=200, random_state=0, n_jobs=-1)
+rf_regolato.fit(train[colonne].values, y_train)
+riassunto("RF tutte le misure, m=1/3 foglia=200", rf_regolato.predict(test[colonne].values))
